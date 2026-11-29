@@ -43,7 +43,7 @@ function GameCard({game, progress}: { game: Game, progress?: Progress }): React.
                             aria-label={`${game.title} achievement progress`}
                         />
                     </div>
-                ) : <div className="text-center text-sm">Loading achievement progress...</div>}
+                ) : <CircularProgress size="1rem" className="m-auto"/>}
             </div>
         </Link>
     )
