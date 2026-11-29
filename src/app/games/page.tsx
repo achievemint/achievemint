@@ -32,9 +32,7 @@ function GameCard({game, progress}: { game: Game, progress?: Progress }): React.
 
                 </div>
                 <div className={"overflow-auto text-center"}>{game.title}</div>
-                {progress === 'unavailable' ? (
-                    <div className="text-center text-sm">Achievement progress unavailable</div>
-                ) : progress ? (
+                {progress === 'unavailable' ? null : progress ? (
                     <div className="text-center text-sm">
                         <div>{progress.earned}/{progress.total} achievements earned</div>
                         <LinearProgress
