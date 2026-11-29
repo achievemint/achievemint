@@ -24,11 +24,10 @@ export async function GET(request: Request) {
                 playTime: Number.parseInt(game?.playtime_forever?.toString() || '0'),
                 cover_img_url: coverUrls[game.appid?.toString() || ''] || `https://steamcdn-a.akamaihd.net/steam/apps/${game.appid}/${game.capsule_filename}`,
                 icon_img_url: `https://media.steampowered.com/steamcommunity/public/images/apps/${game.appid}/${game.img_icon_url}.jpg`,
-                last_played: Number.parseInt(game?.rtime_last_played?.toString() || '0')
             }
 
             return mappedGame;
-        }).sort((a, b) => b.last_played - a.last_played)
+        }).sort((a, b) => b.playTime - a.playTime)
     };
 
     return Response.json(responseData, {
