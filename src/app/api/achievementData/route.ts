@@ -22,6 +22,9 @@ export async function GET(request: Request) {
             .map(url => `${url}?${searchParams.toString()}&key=${process.env.STEAM_SECRET}`)
             .map(getJson));
 
+        if (playerProgress?.playerstats?.success === false) {
+            return Response.json({error: 'Achievement data unavailable'}, {status: 502});
+        }
 
         const achievementMap: Record<string, Achievement> = {};
 

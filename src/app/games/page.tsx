@@ -1,16 +1,19 @@
 'use client'
 import React, {useCallback, useEffect, useRef, useState} from "react";
-import {CircularProgress} from "@mui/material";
+import {CircularProgress, LinearProgress} from "@mui/material";
 import BrokenImageIcon from '@mui/icons-material/BrokenImage';
 import CloseIcon from '@mui/icons-material/Close';
 import {Game} from "@/entities/Game";
 import getGames from "@/services/getGames";
+import getAchievementData from "@/services/getAchievementData";
 import Image from "next/image";
 import Link from "next/link";
 import {useRouter, useSearchParams} from "next/navigation";
 import {useAuthenticatedSession} from "@/hooks/useAuthenticatedSession";
 
-function GameCard({game}: { game: Game }): React.ReactElement {
+type Progress = {earned: number, total: number} | 'unavailable';
+
+function GameCard({game, progress}: { game: Game, progress?: Progress }): React.ReactElement {
 
     const [isError, setError] = useState(false)
 
@@ -29,6 +32,18 @@ function GameCard({game}: { game: Game }): React.ReactElement {
 
                 </div>
                 <div className={"overflow-auto text-center"}>{game.title}</div>
+                {progress === 'unavailable' ? (
+                    <div className="text-center text-sm">Achievement progress unavailable</div>
+                ) : progress ? (
+                    <div className="text-center text-sm">
+                        <div>{progress.earned}/{progress.total} achievements earned</div>
+                        <LinearProgress
+                            variant="determinate"
+                            value={progress.total ? progress.earned / progress.total * 100 : 0}
+                            aria-label={`${game.title} achievement progress`}
+                        />
+                    </div>
+                ) : <div className="text-center text-sm">Loading achievement progress...</div>}
             </div>
         </Link>
     )
@@ -36,6 +51,7 @@ function GameCard({game}: { game: Game }): React.ReactElement {
 
 export default function GameListPage() {
     const [games, setGames] = useState<Array<Game> | null>(null)
+    const [progress, setProgress] = useState<Record<string, Progress>>({})
     const [searchQuery, setSearchQuery] = useState<string>("")
     const [isMounted, setIsMounted] = useState(false)
     const router = useRouter();
@@ -85,6 +101,31 @@ export default function GameListPage() {
         }
     }, [router, session, setGames]);
 
+    useEffect(() => {
+        if (!session || !games) return;
+        let cancelled = false;
+        let nextIndex = 0;
+        setProgress({});
+
+        async function loadProgress() {
+            while (!cancelled && nextIndex < games!.length) {
+                const game = games![nextIndex++];
+                try {
+                    const achievements = await getAchievementData({appId: game.appId}, session!);
+                    if (!cancelled) setProgress(current => ({...current, [game.appId]: {
+                        earned: achievements.filter(achievement => achievement.unlocked).length,
+                        total: achievements.length
+                    }}));
+                } catch {
+                    if (!cancelled) setProgress(current => ({...current, [game.appId]: 'unavailable'}));
+                }
+            }
+        }
+
+        for (let i = 0; i < Math.min(4, games.length); i++) void loadProgress();
+        return () => { cancelled = true; };
+    }, [games, session]);
+
     if (games == null) {
         return (
             <div className="w-full h-full flex flex-col">
@@ -120,7 +161,7 @@ export default function GameListPage() {
                 </div>
             </div>
             <div className={"flex flex-row flex-wrap gap-10 justify-around w-full"}>
-                {filteredGames.map(game => <GameCard key={game.appId} game={game}/>)}
+                {filteredGames.map(game => <GameCard key={game.appId} game={game} progress={progress[game.appId]}/>)}
             </div>
         </div>
     )
