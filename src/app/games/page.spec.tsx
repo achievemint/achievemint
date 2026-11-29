@@ -1,7 +1,7 @@
 import React from 'react';
 import {expect} from '@jest/globals';
 import '@testing-library/jest-dom/jest-globals';
-import {render, screen} from '@testing-library/react';
+import {render, screen, waitFor, within} from '@testing-library/react';
 import GameListPage from './page';
 import getGames from '@/services/getGames';
 import getAchievementData from '@/services/getAchievementData';
@@ -41,6 +41,8 @@ describe('game achievement progress', () => {
         expect(screen.getByRole('progressbar', {name: 'First achievement progress'})).toHaveAttribute('aria-valuenow', '25');
         expect(await screen.findByText('0/0 achievements earned')).toBeInTheDocument();
         expect(screen.getByRole('progressbar', {name: 'Empty achievement progress'})).toHaveAttribute('aria-valuenow', '0');
-        expect(await screen.findByText('Achievement progress unavailable')).toBeInTheDocument();
+        const unavailableCard = screen.getByRole('link', {name: /Unavailable/});
+        await waitFor(() => expect(within(unavailableCard).queryByRole('progressbar')).not.toBeInTheDocument());
+        expect(within(unavailableCard).queryByText(/achievements earned/)).not.toBeInTheDocument();
     });
 });
